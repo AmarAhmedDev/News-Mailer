@@ -1,10 +1,19 @@
-# My News Mailer
+# My News AI
 
-1. Install Python 3.10+, then: `pip install -r requirements.txt`
-2. Copy `.env.example` to `.env`. Turn on 2-Step Verification in your Google account,
-   create an App Password, and put it in `.env` (not your normal password). Never share `.env`.
-3. Terminal 1: `streamlit run app.py` (add your topic, sources and times, then try "Send now")
-4. Terminal 2: `python worker.py` (sends at your times; the computer must stay on and online)
+## Run on your computer (Node.js 20.9 or newer)
+    npm install
+    cp .env.example .env.local     # then fill it in
+    npm run dev                    # open http://localhost:3000
+The timer runs inside `npm run dev`, so keep it open.
 
-Without ANTHROPIC_API_KEY the email has headlines and links. With it, Claude also writes a summary.
-A website name is searched through Google News; a full RSS link is read directly.
+## Brevo setup
+1. Create a free account at brevo.com.
+2. Add and verify your sender (Senders, Domains & Dedicated IPs).
+3. Create an API key (SMTP & API > API Keys) and put it in BREVO_API_KEY.
+
+## Publish on Vercel
+1. Push this folder to a private GitHub repository and import it at vercel.com/new.
+2. Add Upstash Redis from the Vercel Marketplace (schedules are stored there).
+3. Add the variables from .env.example under Settings > Environment Variables, then redeploy.
+4. At cron-job.org call https://YOUR-SITE.vercel.app/api/cron every 5 minutes
+   with the header  Authorization: Bearer YOUR_CRON_SECRET

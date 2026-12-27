@@ -1,1 +1,6 @@
-.env
+node_modules
+.next
+.env*
+!.env.example
+data.json
+.vercel
