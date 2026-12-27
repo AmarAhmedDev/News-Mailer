@@ -26,12 +26,13 @@ export async function PATCH(request, { params }) {
     JSON.stringify(parsed.data.times) !== JSON.stringify(existing.times) ||
     parsed.data.timezone !== existing.timezone ||
     JSON.stringify(parsed.data.days) !== JSON.stringify(existing.days);
+  const resumed = existing.enabled === false && parsed.data.enabled === true;
 
   const updated = {
     ...existing,
     ...parsed.data,
     sent: body.resetSent ? [] : existing.sent,
-    lastSlot: scheduleChanged
+    lastSlot: scheduleChanged || resumed
       ? latestSlot(parsed.data.times, parsed.data.timezone, parsed.data.days)
       : existing.lastSlot,
     updatedAt: new Date().toISOString(),
