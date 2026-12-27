@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { STARTER_PACKS } from "../../lib/presets.js";
 import { ALL_DAYS, DEFAULT_TIMEZONE, TIMEZONES, formatTime12h, parseTimeInput } from "../../lib/time.js";
+import { Icon } from "./Icons.jsx";
 import PreviewFrame from "./PreviewFrame.jsx";
 
 const STEPS = [
@@ -11,7 +12,19 @@ const STEPS = [
   { id: 4, title: "Preview & Save" },
 ];
 
+const QUICK_TIMES = ["07:00", "12:00", "18:00", "21:00"];
 const DAY_LABELS = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+
+function sourceShortLabel(url) {
+  try {
+    const u = new URL(url);
+    const gh = u.pathname.match(/^\/[^/]+\/([^/]+)\/releases/);
+    if (u.hostname.includes("github.com") && gh) return `github/${gh[1]}`;
+    return u.hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
 
 function buildInitial(initialJob) {
   if (initialJob) {
@@ -114,10 +127,13 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
     if (next.length) patch({ days: next });
   }
 
-  function addTimeSlot() {
-    const canonical = parseTimeInput(`${pickHour}:${pickMin} ${pickPeriod}`);
+  function addCanonicalTime(canonical) {
     if (!canonical) return;
     if (!form.times.includes(canonical)) patch({ times: [...form.times, canonical].sort() });
+  }
+
+  function addTimeSlot() {
+    addCanonicalTime(parseTimeInput(`${pickHour}:${pickMin} ${pickPeriod}`));
   }
 
   function removeTimeSlot(t) {
@@ -200,9 +216,11 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
     <section className="card">
       <div className="job-card-head">
         <div>
-          <h2 style={{ margin: 0, fontSize: 20 }}>{isEditing ? `Edit: ${initialJob.topic}` : "Build Your Personal Newsletter"}</h2>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>
+            {isEditing ? `Edit: ${initialJob.topic}` : "Build Your Personal Newsletter"}
+          </h2>
           <p className="hint" style={{ margin: "4px 0 0" }}>
-            Set it up in 4 simple steps — test feeds and preview your real email before saving.
+            Configure your topic, verify sources, pick your AM/PM schedule, and preview your real email.
           </p>
         </div>
         {onCancel && (
@@ -218,7 +236,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
             className={`step-btn ${step === s.id ? "active" : s.id < step ? "done" : ""}`}
             onClick={() => goToStep(s.id)}
           >
-            <span className="step-num">{s.id < step ? "✓" : s.id}</span>
+            <span className="step-num">{s.id < step ? <Icon name="check" size={13} /> : s.id}</span>
             <span className="step-label">{s.title}</span>
           </button>
         ))}
@@ -234,7 +252,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
         <div>
           {!isEditing && (
             <div className="field">
-              <label>1. Choose a starter pack (or customize your own)</label>
+              <label>Choose a starter pack (or customize from scratch)</label>
               <div className="pack-grid">
                 {STARTER_PACKS.map((pack) => (
                   <button
@@ -245,7 +263,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
                   >
                     <div className="pack-head">
                       <span className="pack-title">{pack.name}</span>
-                      <span className="pill">{pack.badge}</span>
+                      <span className="pill">{pack.sources.length ? `${pack.sources.length} feeds` : pack.badge}</span>
                     </div>
                     <div className="pack-desc">{pack.description}</div>
                   </button>
@@ -274,7 +292,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
                 value={form.keywords}
                 onChange={(e) => patch({ keywords: e.target.value })}
               />
-              <div className="hint">GitHub release feeds include every release automatically; news sites filter by these words.</div>
+              <div className="hint">GitHub release feeds include all releases; news sites filter by these keywords.</div>
             </div>
           </div>
 
@@ -305,10 +323,10 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addOrInspectFeed())}
               />
               <button type="button" className="btn" disabled={busy || !feedInput.trim()} onClick={addOrInspectFeed}>
-                {busy ? "Checking..." : "Discover & Add"}
+                <Icon name="rss" size={14} /> {busy ? "Checking..." : "Discover & Add"}
               </button>
             </div>
-            <div className="hint">We verify the feed works and pull the latest article title right away (up to 20 feeds).</div>
+            <div className="hint">We check the feed live and extract the latest story title right away (up to 20 feeds).</div>
           </div>
 
           <div className="feed-list">
@@ -318,12 +336,15 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
               return (
                 <div className="feed-item" key={src}>
                   <div className="feed-meta">
-                    <div className="feed-url">{info ? `${info.title} (${src})` : src}</div>
-                    {info && (
-                      <div className="feed-info">
-                        Verified · {info.itemCount} items{info.latestTitle ? ` · Latest: "${info.latestTitle}"` : ""}
-                      </div>
-                    )}
+                    <div className="feed-url">
+                      <span className="pill" style={{ marginRight: 8 }}>{sourceShortLabel(src)}</span>
+                      {info ? info.title : src}
+                    </div>
+                    <div className="feed-info">
+                      {info
+                        ? `Verified · ${info.itemCount} items${info.latestTitle ? ` · Latest: "${info.latestTitle}"` : ""}`
+                        : src}
+                    </div>
                   </div>
                   <button type="button" className="btn ghost sm" onClick={() => removeSource(src)}>Remove</button>
                 </div>
@@ -380,9 +401,9 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
             <label>AI Writing Style</label>
             <div className="grid-3">
               {[
-                { id: "brief", title: "Quick Brief", desc: "1–2 sentences per story. Fast 30s scan." },
-                { id: "concise", title: "Balanced Digest", desc: "2–3 sentences + key takeaway." },
-                { id: "deep", title: "Deep Dive", desc: "3–5 sentences with context & impact." },
+                { id: "brief", title: "Quick Brief", desc: "2 crisp sentences + key facts. Fast scan." },
+                { id: "concise", title: "Balanced Digest", desc: "3–4 plain-English sentences + takeaway." },
+                { id: "deep", title: "Deep Dive", desc: "4–6 detailed sentences with full context." },
               ].map((s) => (
                 <button
                   key={s.id}
@@ -451,6 +472,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
             <div className="chip-row" style={{ marginBottom: 10 }}>
               {form.times.map((t) => (
                 <span key={t} className="chip active">
+                  <Icon name="clock" size={13} />
                   {formatTime12h(t)}
                   {form.times.length > 1 && (
                     <button type="button" className="chip-x" onClick={() => removeTimeSlot(t)} aria-label={`Remove ${formatTime12h(t)}`}>×</button>
@@ -458,7 +480,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
                 </span>
               ))}
             </div>
-            <div className="row-inline" style={{ maxWidth: 360 }}>
+            <div className="row-inline" style={{ maxWidth: 370, marginBottom: 10 }}>
               <select aria-label="Hour" value={pickHour} onChange={(e) => setPickHour(e.target.value)}>
                 {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((h) => (
                   <option key={h} value={h}>{h}</option>
@@ -476,6 +498,14 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
               <button type="button" className="btn secondary sm" style={{ whiteSpace: "nowrap" }} onClick={addTimeSlot}>
                 + Add time
               </button>
+            </div>
+            <div className="chip-row">
+              <span className="hint" style={{ margin: 0 }}>Quick add:</span>
+              {QUICK_TIMES.filter((q) => !form.times.includes(q)).map((q) => (
+                <button key={q} type="button" className="btn ghost sm" onClick={() => addCanonicalTime(q)}>
+                  + {formatTime12h(q)}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -504,11 +534,11 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
 
           <div className="chip-row">
             <button type="button" className="btn secondary" disabled={busy} onClick={() => runPreview(false)}>
-              {busy ? "Loading..." : "Quick Feed Preview"}
+              <Icon name="eye" size={14} /> {busy ? "Loading..." : "Quick Feed Preview"}
             </button>
             {system?.hasAi && (
               <button type="button" className="btn secondary" disabled={busy} onClick={() => runPreview(true)}>
-                {busy ? "Writing with AI..." : "Generate AI Email Preview"}
+                <Icon name="sparkles" size={14} /> {busy ? "Writing with AI..." : "Generate AI Email Preview"}
               </button>
             )}
           </div>
@@ -528,7 +558,7 @@ export default function NewsletterWizard({ initialJob, system, onSaved, onCancel
             <button type="button" className="btn" onClick={() => goToStep(step + 1)}>Continue →</button>
           ) : (
             <button type="button" className="btn" disabled={busy} onClick={submit}>
-              {busy ? "Saving..." : isEditing ? "Save Changes" : "Save & Activate Newsletter"}
+              <Icon name="check" size={15} /> {busy ? "Saving..." : isEditing ? "Save Changes" : "Save & Activate Newsletter"}
             </button>
           )}
         </div>

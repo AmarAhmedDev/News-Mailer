@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Icon } from "./Icons.jsx";
 
 export default function PreviewFrame({ preview }) {
   const [tab, setTab] = useState("html");
@@ -12,7 +13,7 @@ export default function PreviewFrame({ preview }) {
       <div className="preview-bar">
         <div className="chip-row">
           <button type="button" className={`chip ${tab === "html" ? "active" : ""}`} onClick={() => setTab("html")}>
-            Email View
+            <Icon name="mail" size={13} /> Email View
           </button>
           <button type="button" className={`chip ${tab === "text" ? "active" : ""}`} onClick={() => setTab("text")}>
             Plain Text
@@ -22,7 +23,11 @@ export default function PreviewFrame({ preview }) {
           </button>
         </div>
         <div className="chip-row">
-          {preview.usedAi && <span className="pill accent">AI Edited</span>}
+          {preview.usedAi && (
+            <span className="pill accent">
+              <Icon name="sparkles" size={12} /> AI Edited
+            </span>
+          )}
           {tab === "html" && preview.html && (
             <button type="button" className="btn ghost sm" onClick={() => setMobile(!mobile)}>
               {mobile ? "Desktop width" : "Mobile width"}
@@ -32,7 +37,7 @@ export default function PreviewFrame({ preview }) {
       </div>
 
       {preview.subject && (
-        <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
+        <div style={{ padding: "11px 14px", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
           <strong>Subject:</strong> {preview.subject}
           {preview.aiError && (
             <div style={{ marginTop: 4, color: "var(--warn)" }}>
