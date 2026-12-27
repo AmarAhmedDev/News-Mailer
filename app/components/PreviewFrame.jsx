@@ -34,6 +34,16 @@ export default function PreviewFrame({ preview }) {
       {preview.subject && (
         <div style={{ padding: "10px 14px", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
           <strong>Subject:</strong> {preview.subject}
+          {preview.aiError && (
+            <div style={{ marginTop: 4, color: "var(--warn)" }}>
+              AI fallback used ({preview.aiError})
+            </div>
+          )}
+          {preview.errors?.length > 0 && (
+            <div style={{ marginTop: 4, color: "var(--muted)", fontSize: 12 }}>
+              Skipped feeds ({preview.errors.length}): {preview.errors.join("; ")}
+            </div>
+          )}
         </div>
       )}
 

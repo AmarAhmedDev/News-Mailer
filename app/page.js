@@ -124,7 +124,7 @@ export default function Home() {
           {system && (
             <>
               <span className={`pill ${system.hasAi ? "ok" : "warn"}`}>
-                {system.hasAi ? "Claude AI Ready" : "Excerpts Mode (No AI Key)"}
+                {system.hasAi ? `${system.aiProvider || "AI"} Ready` : "Excerpts Mode (No AI Key)"}
               </span>
               <span className={`pill ${system.hasBrevo ? "ok" : "bad"}`}>
                 {system.hasBrevo ? "Brevo Email Ready" : "Brevo Not Set"}

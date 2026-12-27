@@ -1,6 +1,7 @@
 import { allJobs, saveJob, storageMode } from "../../../lib/store.js";
 import { latestSlot } from "../../../lib/time.js";
 import { parseJobPayload, toPublicJob } from "../../../lib/validation.js";
+import { activeAiProvider, hasAnyAiKey } from "../../../lib/writer.js";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +10,11 @@ export async function GET() {
   return Response.json({
     jobs: jobs.map(toPublicJob),
     system: {
-      hasAi: Boolean(process.env.ANTHROPIC_API_KEY),
+      hasAi: hasAnyAiKey(),
+      aiProvider: activeAiProvider(),
       hasBrevo: Boolean(process.env.BREVO_API_KEY && process.env.SENDER_EMAIL),
       storage: storageMode(),
-      model: process.env.CLAUDE_MODEL || "claude-haiku-5-5",
+      model: process.env.CLAUDE_MODEL || process.env.GEMINI_MODEL || process.env.GROQ_MODEL || process.env.OPENAI_MODEL || "auto",
     },
   });
 }
